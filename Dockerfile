@@ -1,7 +1,13 @@
-FROM node:22-alpine
+FROM node:22
+
 WORKDIR /app
+
 COPY package*.json ./
-RUN npm install
+
+RUN npm install --verbose
+
 COPY . .
+
 EXPOSE 8000
-CMD ["npm", "run", "dev"]
+
+CMD ["npm", "start"]
