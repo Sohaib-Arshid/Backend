@@ -42,6 +42,8 @@ This README documents the project exactly as implemented in the current source �
 | File Uploads | Multer (local temp storage) |
 | Media Hosting | Cloudinary |
 | Pagination Plugin | mongoose-aggregate-paginate-v2 |
+| Containerization | Docker |
+| Hosting / Deployment | Railway |
 | API Testing | Postman |
 
 ---
@@ -97,6 +99,9 @@ src/
 │   └── cloudinary.js
 └── postman/
     └── streamify.postman_collection.json
+Dockerfile
+docker-compose.yml
+.dockerignore
 ```
 
 ---
@@ -199,16 +204,128 @@ Set up a Postman environment with a `server` variable pointing at `http://localh
 
 ---
 
-## ☁️ Deployment
+## 🐳 Docker
 
-Streamify has no platform-specific deployment config (no Dockerfile/render.yaml/Procfile in source), so it deploys like any standard Node/Express app:
+Streamify is fully containerized with a `Dockerfile`, `docker-compose.yml`, and `.dockerignore`, so the API can be built and run in an isolated, reproducible environment without installing Node.js or MongoDB tooling directly on the host machine.
+
+### Why Docker is Used
+
+- Ensures the app runs the same way on every machine (dev, CI, or production)
+- Removes the need to manually install Node.js, npm, or system dependencies locally
+- Makes it trivial to hand off the project to another developer or deploy it to any container-based host
+- Matches the exact environment used by the Railway deployment described below
+
+### Building the Docker Image
 
 ```bash
-npm install
-node src/index.js
+docker build -t streamify-backend .
 ```
 
-Set all environment variables from the section above in your hosting platform's secrets manager, ensure MongoDB Atlas network access allows your host's IPs, and serve over HTTPS (required for the `secure` cookies used at login). Full checklist in **`DEPLOYMENT_GUIDE.docx`**.
+### Running the Container
+
+```bash
+docker run --env-file .env -p 8000:8000 streamify-backend
+```
+
+Or, running it as a named container:
+
+```bash
+docker run --name streamify-container --env-file .env -p 8000:8000 streamify-backend
+```
+
+### Docker Compose
+
+Build and start the container with Compose:
+
+```bash
+docker compose up --build
+```
+
+Run in detached mode (in the background):
+
+```bash
+docker compose up -d
+```
+
+### Stopping Containers
+
+```bash
+docker compose down
+```
+
+### Verifying Running Containers
+
+```bash
+docker ps
+```
+
+### Local API URL
+
+Once running, the API is available at:
+
+```
+http://localhost:8000
+```
+
+### Docker Environment Variables
+
+Docker uses the exact same environment variables as the local (non-containerized) application — see the [🔐 Environment Variables](#-environment-variables) section above. Pass them in via `--env-file .env` when using `docker run`, or through the `environment`/`env_file` config in `docker-compose.yml`.
+
+---
+
+## ☁️ Deployment
+
+Streamify is deployed on **Railway** and is currently live at:
+
+🔗 **[https://streamify-production-24e2.up.railway.app](https://streamify-production-24e2.up.railway.app)**
+
+Railway is connected directly to the project's GitHub repository, so deployments are automatic — no manual build or upload step is required.
+
+### Deployment Process
+
+1. Push code to GitHub.
+2. Railway automatically detects new commits.
+3. Railway builds the Docker image.
+4. Railway injects the environment variables.
+5. Railway starts the container.
+6. MongoDB Atlas connects.
+7. The API becomes available online.
+
+### GitHub Integration & Automatic Rebuilds
+
+Railway is linked to the GitHub repository, so **every time new commits are pushed to the connected branch, Railway automatically triggers a rebuild and redeploys the updated Docker image** — there is no need to manually rebuild or restart the service.
+
+### Environment Variables on Railway
+
+All environment variables must be configured inside Railway's project settings **before** deployment. These are the same variables used locally and in Docker:
+
+```env
+PORT
+MONGODB_URI
+ACCESS_TOKEN_SECRET
+ACCESS_TOKEN_EXPIRY
+REFRESH_TOKEN_SECRET
+REFRESH_TOKEN_EXPIRY
+CLOUDINARY_CLOUD_NAME
+CLOUDINARY_API_KEY
+CLOUDINARY_API_SECRET
+CORS_ORIGIN
+```
+
+### Database
+
+The deployed API connects to a **MongoDB Atlas** cluster, so no self-hosted database is required in production. Make sure the Atlas cluster's network access rules allow connections from Railway.
+
+### Live API
+
+| | |
+|---|---|
+| Platform | Railway |
+| Live URL | [https://streamify-production-24e2.up.railway.app](https://streamify-production-24e2.up.railway.app) |
+| Database | MongoDB Atlas |
+| Deployment Trigger | Automatic, on push to GitHub |
+
+Full checklist in **`DEPLOYMENT_GUIDE.docx`**.
 
 ---
 
