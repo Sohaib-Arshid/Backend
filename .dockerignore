@@ -1,0 +1,9 @@
+node_modules
+.env
+.git
+.gitignore
+README.md
+docs
+postman
+npm-debug.log
+docker-compose.yml
